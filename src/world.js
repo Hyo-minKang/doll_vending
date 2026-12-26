@@ -283,7 +283,7 @@ export class World {
     const [a, b] = this.angles(); for (const f of this.fingers) { f.up.rotation.x = -a; f.low.rotation.x = a - b }
     this.beam.position.z = this.cart.position.z = c.z; this.cart.position.x = c.x
     const top = 6.45, len = top - c.y - 0.6; this.cable.scale.y = Math.max(0.05, len); this.cable.position.set(c.x, top - len / 2, c.z)
-    const aim = this.phase === 'aim' || this.phase === 'down'
+    const aim = this.guide && (this.phase === 'aim' || this.phase === 'down')
     this.aimFloor.visible = this.aimHit.visible = this.aimLine.visible = aim
     if (aim) {
       const hole = c.x > HOLE.x && c.z > HOLE.z, t = hole ? null : this.under(0.6), y = t ? t.y + t.b.r * 0.9 : 0.03

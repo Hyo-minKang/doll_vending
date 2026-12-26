@@ -32,6 +32,7 @@ function hud() {
   $('nTotal').textContent = state.total; $('nLeft').textContent = world.dolls.length
   $('nAlbum').textContent = `${all.filter(k => state.album[k.id]).length}/${all.length}`
   $('bMusic').classList.toggle('off', !state.music); $('bSound').classList.toggle('off', !state.sound)
+  world.guide = state.guide; $('bGuide').classList.toggle('off', !state.guide); $('bGuide').setAttribute('aria-pressed', state.guide)
 }
 let toastT; const toast = m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 1800) }
 
@@ -222,6 +223,7 @@ function toggleFull() {
 $('bFull').onclick = () => { sfx('click'); toggleFull(); $('bFull').blur() }
 for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { $('bFull').setAttribute('aria-pressed', !!fullEl()); world?.resize() })
 $('bHelp').onclick = () => open('help')
+$('bGuide').onclick = () => { state.guide = !state.guide; save(); hud(); sfx('click'); toast(state.guide ? '가이드선을 켰어요' : '가이드선을 껐어요'); $('bGuide').blur() }
 $('bMusic').onclick = () => { state.music = !state.music; save(); music(state.music); hud() }
 $('bSound').onclick = () => { state.sound = !state.sound; save(); hud(); sfx('click') }
 $('bNewGame').onclick = () => { refill(); $('bStart').click() }
