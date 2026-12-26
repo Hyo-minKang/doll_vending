@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>인형 사진관</title>
+<meta name="claude:search" content="사진 속 얼굴로 봉제 인형을 만들어 뽑는 3D 인형뽑기(크레인) 게임. 커다란 카메라 모양 기계에서 집게로 인형을 집으면 즉석 사진이 나와 사진첩에 모인다. 밝은 사진관 분위기. claw machine, crane game, photo studio.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="stage" aria-label="카메라 모양 인형뽑기 기계"></canvas>
+<div id="hud" hidden>
+  <div class="bar">
+    <div class="film">기계 안 <b id="nLeft">0</b>마리</div>
+    <div class="tools">
+      <button class="tool" id="bTurn" aria-label="기계 돌려 보기" title="돌려 보기"><svg viewBox="0 0 24 24"><path d="M4 12a8 4 0 1 1 5 3.7M9 12.500l0 3.5 3.5 1.5"/></svg></button>
+      <button class="tool" id="bZoom" aria-pressed="false" aria-label="확대" title="확대"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.500h5"/></svg></button>
+      <button class="tool" id="bFull" aria-pressed="false" aria-label="전체화면" title="전체화면 (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button class="tool" id="bMusic" aria-label="배경음악" title="배경음악"><svg viewBox="0 0 24 24"><circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.500V6l10-2v11.5"/></svg></button>
+      <button class="tool" id="bSound" aria-label="효과음" title="효과음"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l5 4v-13l-5 4zM16 9q2 3 0 6M18.5 6.500q4 5.5 0 11"/></svg></button>
+      <button class="tool" id="bHelp" aria-label="게임 방법" title="게임 방법"><svg viewBox="0 0 24 24"><path d="M9 9.500a3 3 0 1 1 4.5 2.600Q12 13 12 14.500M12 18v.2"/></svg></button>
+    </div>
+  </div>
+  <div class="side">
+    <button class="shot" id="bAlbum"><span class="stack"></span>사진첩 <b id="nAlbum">0/0</b></button>
+    <button class="shot make" id="bMine">내 인형 만들기</button>
+  </div>
+  <div id="stick" aria-label="집게 옮기기"><i></i><i></i><i></i><i></i><div id="knob"></div></div>
+  <button id="bDrop" aria-label="집게 내리기"><span>찰칵</span><b id="nTime">30</b></button>
+  <div id="toast" role="status"></div>
+</div>
+
+<section id="title">
+  <div class="ticket">
+    <h1>인형 사진관</h1>
+    <p id="runNote">사진 속 얼굴이 인형이 되는 뽑기 기계</p>
+    <button class="big" id="bStart">시작하기</button>
+    <button class="plain" id="bNewGame" hidden>기계를 새로 채우고 시작</button>
+  </div>
+</section>
+
+<section class="modal" id="help" hidden><div class="panel">
+  <header><h2>게임 방법</h2><button class="big small" data-close>알겠어요</button></header>
+  <ol class="how">
+    <li><b>옮기기</b>왼쪽 패드나 방향키로 집게를 옮겨요. 화면을 끌면 기계가 돌아가요.</li>
+    <li><b>조준하기</b>집게 아래 고리를 보세요. 초록색이면 한가운데, 빨간색이면 놓치기 쉬워요.</li>
+    <li><b>찰칵</b>셔터 버튼이나 스페이스를 누르면 집게가 내려가요. 숫자가 0이 되면 저절로 내려가요.</li>
+    <li><b>사진첩</b>인형이 구멍에 떨어지면 즉석 사진이 나와 사진첩에 꽂혀요. 10마리마다 특별 인형을 받을 수 있어요.</li>
+    <li><b>내 인형</b>사진으로 얼굴 인형을 만들어 기계에 넣어 보세요. 사진은 이 기기 밖으로 나가지 않아요.</li>
+  </ol>
+</div></section>
+
+<section class="modal" id="album" hidden><div class="panel">
+  <header><h2>사진첩</h2><button class="big small" data-close>닫기</button></header>
+  <p class="note">지금까지 <b id="nTotal">0</b>마리를 뽑았고, <b id="albumN"></b> 종류를 모았어요.</p>
+  <div class="trade"><div><b>10마리마다 특별 인형 1마리</b><div class="meter"><i id="tradeBar"></i></div><span id="tradeN"></span></div><button class="big small" id="bTrade">받기</button></div>
+  <div class="grid" id="albumGrid"></div>
+  <footer><p>뽑은 수와 사진첩을 처음부터 다시 모아요. 사진으로 만든 내 인형은 남아요.</p><button class="del" id="bReset">기록 초기화</button></footer>
+</div></section>
+
+<section class="modal" id="mine" hidden><div class="panel">
+  <header><h2>내 인형</h2><button class="big small" data-close>닫기</button></header>
+  <p class="note" id="mineNote"></p>
+  <div id="mineList"></div>
+  <button class="big wide" id="bNew">사진으로 새 인형 만들기</button>
+</div></section>
+
+<section class="modal" id="editor" hidden><div class="panel">
+  <header><h2>인형 만들기</h2><button class="plain" id="bCancel">취소</button></header>
+  <div class="cols">
+    <div>
+      <div id="cropBox"><canvas id="crop" width="480" height="480" tabindex="0" aria-label="사진 위치 조정. 끌어서 옮기기"></canvas><label id="pick" for="file"><b>사진 고르기</b>얼굴이 크게 나온 정면 사진이 좋아요</label></div>
+      <input type="file" id="file" accept="image/*">
+      <label class="row">크기 <input type="range" id="zoomR" min="1" max="6" step="0.01" value="1"></label>
+      <label class="row">기울기 <input type="range" id="rotR" min="-45" max="45" step="1" value="0"></label>
+      <label class="link" for="file">다른 사진 고르기</label>
+    </div>
+    <div>
+      <div id="preview"></div>
+      <div class="chips" id="shapes" role="group" aria-label="몸통 모양"></div>
+      <div class="chips" id="colors" role="group" aria-label="몸통 색"></div>
+      <label class="row">이름 <input type="text" id="nameI" maxlength="12" placeholder="예: 우리 콩이" autocomplete="off"></label>
+      <button class="big wide" id="bSave" disabled>기계에 넣기</button>
+      <p class="err" id="edErr" role="alert"></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="win" hidden><div class="print"><div id="winBox"></div><p id="winName"></p><span id="winTag"></span></div><button class="big" id="bWin">사진첩에 꽂기</button><div class="flash"></div></section>
+<script type="module">/*JS*/</script>
+</body>
+</html>
